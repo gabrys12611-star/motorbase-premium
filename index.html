@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MotorBase PREMIUM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#fff;font-family:Arial,sans-serif}
+header{padding:25px;background:#111c30;text-align:center;border-bottom:2px solid #38bdf8}
+h1{color:#38bdf8;margin:0}
+main{max-width:1000px;margin:auto;padding:16px}
+.panel{background:#172338;padding:20px;border-radius:16px;margin-bottom:16px}
+input,textarea,select{width:100%;padding:13px;margin:6px 0 12px;background:#0b1220;color:white;border:1px solid #35445c;border-radius:8px;font-size:16px}
+button{background:#38bdf8;color:#081421;border:0;border-radius:8px;padding:14px;font-weight:bold;margin:5px 0;width:100%;cursor:pointer}
+.secondary{background:#334155;color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.motor{background:#111c30;padding:16px;border-radius:12px;margin:12px 0;border-left:4px solid #38bdf8}
+.motor h3{color:#38bdf8;margin-top:0}
+label{color:#b9c9de;font-size:14px}
+#message{padding:10px;white-space:pre-wrap;color:#fbbf24}
+[hidden]{display:none!important}
+small{color:#94a3b8}
+</style>
+</head>
+<body>
+
+<header>
+<h1>⚙ MotorBase</h1>
+<p>PREMIUM • Baza silników elektrycznych</p>
+</header>
+
+<main>
+
+<div id="message"></div>
+
+<section id="login" class="panel">
+<h2>Logowanie</h2>
+<input id="email" type="email" placeholder="Adres e-mail">
+<input id="password" type="password" placeholder="Hasło">
+<button id="loginBtn">Zaloguj się</button>
+<button id="registerBtn" class="secondary">Utwórz konto</button>
+</section>
+
+<section id="app" hidden>
+
+<div class="panel">
+<h2>Panel użytkownika</h2>
+<p id="account"></p>
+<h2 id="count">0 silników</h2>
+<button id="logoutBtn" class="secondary">Wyloguj się</button>
+</div>
+
+<div class="panel">
+<h2>🔍 Wyszukiwarka</h2>
+<input id="search" placeholder="Wpisz typ lub producenta silnika">
+<div id="results"></div>
+</div>
+
+<div class="panel">
+<h2>➕ Dodaj silnik</h2>
+
+<form id="motorForm">
+
+<label>Typ silnika *</label>
+<input name="typ" required placeholder="np. Sg 180 M-4">
+
+<label>Producent</label>
+<input name="producent">
+
+<div class="grid">
+
+<div>
+<label>Moc (kW)</label>
+<input name="moc_kw" type="number" step="any" min="0">
+</div>
+
+<div>
+<label>Prąd (A)</label>
+<input name="prad_a" type="number" step="any" min="0">
+</div>
+
+<div>
+<label>Napięcie (V)</label>
+<input name="napiecie_v" type="number" min="0">
+</div>
+
+<div>
+<label>Obroty (obr/min)</label>
+<input name="obroty" type="number" min="0">
+</div>
+
+<div>
+<label>Liczba żłobków</label>
+<input name="liczba_zlobkow" type="number" min="0">
+</div>
+
+<div>
+<label>Liczba zwojów</label>
+<input name="liczba_zwojow" type="number" min="0">
+</div>
+
+<div>
+<label>Średnica drutu (mm)</label>
+<input name="srednica_drutu" placeholder="np. 0.85">
+</div>
+
+<div>
+<label>Liczba drutów</label>
+<input name="liczba_drutow" type="number" min="0">
+</div>
+
+<div>
+<label>Liczba obwodów</label>
+<input name="liczba_obwodow" type="number" min="0">
+</div>
+
+<div>
+<label>Poskok</label>
+<input name="poskok">
+</div>
+
+</div>
+
+<label>Połączenie</label>
+<select name="polaczenie">
+<option value="">Wybierz</option>
+<option>Gwiazda</option>
+<option>Trójkąt</option>
+<option>Gwiazda / Trójkąt</option>
+</select>
+
+<label>Rodzaj uzwojenia</label>
+<select name="rodzaj_uzwojenia">
+<option value="">Wybierz</option>
+<option>Jednowarstwowe</option>
+<option>Dwuwarstwowe</option>
+</select>
+
+<label>Uwagi</label>
+<textarea name="uwagi" rows="4"></textarea>
+
+<button type="submit">💾 Zapisz silnik</button>
+</form>
+
+</div>
+</section>
+</main>
+
+<script type="module">
+
+import {createClient} from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const db=createClient(
+'https://tqifdlnybsjkaiwnprzh.supabase.co',
+'sb_publishable_4p3OySVasKo4SEsxRzdJZw_T0vTP-je'
+);
+
+const $=id=>document.getElementById(id);
+let motors=[];
+
+function msg(t){
+$('message').textContent=t;
+}
+
+$('loginBtn').onclick=async()=>{
+const {error}=await db.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+if(error) msg(error.message);
+else msg('Zalogowano pomyślnie.');
+};
+
+$('registerBtn').onclick=async()=>{
+const {error}=await db.auth.signUp({
+email:$('email').value.trim(),
+password:$('password').value
+});
+msg(error?error.message:'Sprawdź pocztę i potwierdź konto.');
+};
+
+$('logoutBtn').onclick=async()=>{
+await db.auth.signOut();
+};
+
+async function loadMotors(){
+const {data,error}=await db
+.from('motors')
+.select('*')
+.order('created_at',{ascending:false});
+
+if(error){
+msg(error.message);
+return;
+}
+
+motors=data||[];
+$('count').textContent=motors.length+' silników';
+render();
+}
+
+function render(){
+const q=$('search').value.toLowerCase();
+const results=$('results');
+results.replaceChildren();
+
+const filtered=motors.filter(m=>
+((m.typ||'')+' '+(m.producent||''))
+.toLowerCase().includes(q));
+
+if(!filtered.length){
+results.textContent='Brak silników.';
+return;
+}
+
+filtered.forEach(m=>{
+const card=document.createElement('div');
+card.className='motor';
+
+const title=document.createElement('h3');
+title.textContent=m.typ;
+card.append(title);
+
+const fields=[
+['Producent',m.producent],
+['Moc (kW)',m.moc_kw],
+['Prąd (A)',m.prad_a],
+['Napięcie (V)',m.napiecie_v],
+['Obroty',m.obroty],
+['Żłobki',m.liczba_zlobkow],
+['Zwoje',m.liczba_zwojow],
+['Drut (mm)',m.srednica_drutu],
+['Liczba drutów',m.liczba_drutow],
+['Połączenie',m.polaczenie],
+['Uzwojenie',m.rodzaj_uzwojenia],
+['Obwody',m.liczba_obwodow],
+['Poskok',m.poskok],
+['Uwagi',m.uwagi]
+];
+
+fields.forEach(([label,value])=>{
+if(value!==null&&value!==undefined&&value!==''){
+const p=document.createElement('p');
+p.textContent=label+': '+value;
+card.append(p);
+}
+});
+
+results.append(card);
+});
+}
+
+$('search').oninput=render;
+
+$('motorForm').onsubmit=async e=>{
+e.preventDefault();
+
+const form=new FormData(e.target);
+const row={};
+
+const numbers=[
+'moc_kw','prad_a','napiecie_v','obroty',
+'liczba_zlobkow','liczba_zwojow',
+'liczba_drutow','liczba_obwodow'
+];
+
+for(const [key,value] of form.entries()){
+row[key]=value.trim()===''
+?null
+:numbers.includes(key)?Number(value):value.trim();
+}
+
+const {error}=await db.from('motors').insert(row);
+
+if(error){
+msg(error.message);
+return;
+}
+
+msg('Silnik został zapisany!');
+e.target.reset();
+await loadMotors();
+};
+
+function updateSession(session){
+$('login').hidden=!!session;
+$('app').hidden=!session;
+
+if(session){
+$('account').textContent=session.user.email;
+setTimeout(loadMotors,0);
+}else{
+motors=[];
+$('results').replaceChildren();
+}
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+updateSession(session);
+});
+
+</script>
+</body>
+</html>
